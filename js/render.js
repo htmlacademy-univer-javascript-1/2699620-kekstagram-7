@@ -1,4 +1,4 @@
-// js/gallery.js
+import { showBigPicture } from './big-picture.js';
 
 const picturesContainer = document.querySelector('.pictures');
 const pictureTemplate = document.querySelector('#picture').content;
@@ -17,6 +17,10 @@ const renderThumbnails = (photos) => {
     image.alt = photo.description;
     likes.textContent = photo.likes;
     comments.textContent = photo.comments.length;
+    pictureElement.querySelector('.picture').addEventListener('click', (evt) => {
+      evt.preventDefault();
+      showBigPicture(photo);
+    });
 
     fragment.appendChild(pictureElement);
   });
