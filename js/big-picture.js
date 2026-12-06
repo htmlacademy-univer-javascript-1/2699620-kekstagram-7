@@ -8,20 +8,20 @@ const socialCommentCount = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
-const closeBigPicture = () => {
+function closeBigPicture() {
   bigPicture.classList.add('hidden');
   document.body.classList.remove('modal-open');
   document.removeEventListener('keydown', onEscKeyDown);
-};
+}
 
 closeButton.addEventListener('click', closeBigPicture);
 
-const onEscKeyDown = (evt) => {
+function onEscKeyDown(evt) {
   if (evt.key === 'Escape') {
     evt.preventDefault();
     closeBigPicture();
   }
-};
+}
 
 const createCommentElement = (comment) => {
   const commentElement = document.createElement('li');
