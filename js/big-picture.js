@@ -8,20 +8,15 @@ const socialCommentCount = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
-function closeBigPicture() {
-  bigPicture.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-  document.removeEventListener('keydown', onEscKeyDown);
-}
+const COMMENTS_STEP = 5;
 
-closeButton.addEventListener('click', closeBigPicture);
+let currentComments = [];
+let shownCommentsCount = 0;
 
-function onEscKeyDown(evt) {
-  if (evt.key === 'Escape') {
-    evt.preventDefault();
-    closeBigPicture();
-  }
-}
+const updateCommentsCounter = () => {
+  socialCommentCount.firstChild.textContent = `${shownCommentsCount} из `;
+  commentsCount.textContent = currentComments.length;
+};
 
 const createCommentElement = (comment) => {
   const commentElement = document.createElement('li');
@@ -44,26 +39,54 @@ const createCommentElement = (comment) => {
   return commentElement;
 };
 
-const showBigPicture = (photo) => {
-  bigPictureImg.src = photo.url;
-  likesCount.textContent = photo.likes;
-  commentsCount.textContent = photo.comments.length;
-  socialCaption.textContent = photo.description;
-
-  socialComments.innerHTML = '';
+const renderNextComments = () => {
   const fragment = document.createDocumentFragment();
-  photo.comments.forEach((comment) => {
+  const nextComments = currentComments.slice(shownCommentsCount, shownCommentsCount + COMMENTS_STEP);
+  nextComments.forEach((comment) => {
     fragment.appendChild(createCommentElement(comment));
   });
-  socialComments.appendChild(fragment);
 
-  socialCommentCount.classList.add('hidden');
-  commentsLoader.classList.add('hidden');
+  socialComments.appendChild(fragment);
+  shownCommentsCount += nextComments.length;
+  updateCommentsCounter();
+  if (shownCommentsCount >= currentComments.length) {
+    commentsLoader.classList.add('hidden');
+  }
+};
+
+function closeBigPicture() {
+  bigPicture.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  document.removeEventListener('keydown', onEscKeyDown);
+}
+
+closeButton.addEventListener('click', closeBigPicture);
+
+function onEscKeyDown(evt) {
+  if (evt.key === 'Escape') {
+    evt.preventDefault();
+    closeBigPicture();
+  }
+}
+
+const showBigPicture = (photo) => {
+  bigPictureImg.src = photo.url;
+  bigPictureImg.alt = photo.description;
+  likesCount.textContent = photo.likes;
+  socialCaption.textContent = photo.description;
+  currentComments = photo.comments;
+  shownCommentsCount = 0;
+  socialComments.innerHTML = '';
+  renderNextComments();
+  socialCommentCount.classList.remove('hidden');
+  if (currentComments.length > COMMENTS_STEP) {
+    commentsLoader.classList.remove('hidden');
+  }
 
   bigPicture.classList.remove('hidden');
   document.body.classList.add('modal-open');
-
   document.addEventListener('keydown', onEscKeyDown);
 };
 
+commentsLoader.addEventListener('click', renderNextComments);
 export { showBigPicture };
