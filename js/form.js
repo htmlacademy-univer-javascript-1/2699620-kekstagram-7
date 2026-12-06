@@ -1,3 +1,5 @@
+import { resetImageEditing } from './image-editing.js';
+
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = document.querySelector('.img-upload__input');
 const uploadOverlay = document.querySelector('.img-upload__overlay');
@@ -33,12 +35,14 @@ const closeForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   uploadForm.reset();
+  resetImageEditing();
   pristine.reset();
   uploadInput.value = '';
   document.removeEventListener('keydown', onEscKeyDown);
 };
 
 const openForm = () => {
+  resetImageEditing();
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   document.addEventListener('keydown', onEscKeyDown);
