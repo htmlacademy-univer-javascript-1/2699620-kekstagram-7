@@ -11,7 +11,6 @@ const submitButton = document.querySelector('.img-upload__submit');
 const previewImage = document.querySelector('.img-upload__preview img');
 const effectPreviews = document.querySelectorAll('.effects__preview');
 
-const FILE_TYPES = ['jpg', 'jpeg', 'png'];
 let previewUrl;
 
 const showMessage = (templateId) => {
@@ -86,21 +85,17 @@ const closeForm = () => {
 const openForm = () => {
   resetImageEditing();
   const [file] = uploadInput.files;
-  if (file) {
-    const fileName = file.name.toLowerCase();
-    const matches = FILE_TYPES.some((type) => fileName.endsWith(`.${type}`));
-    if (!matches) {
-      return;
-    }
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    previewUrl = URL.createObjectURL(file);
-    previewImage.src = previewUrl;
-    effectPreviews.forEach((preview) => {
-      preview.style.backgroundImage = `url("${previewUrl}")`;
-    });
+  if (!file || !file.type.startsWith('image/')) {
+    return;
   }
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+  }
+  previewUrl = URL.createObjectURL(file);
+  previewImage.src = previewUrl;
+  effectPreviews.forEach((preview) => {
+    preview.style.backgroundImage = `url("${previewUrl}")`;
+  });
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   document.addEventListener('keydown', onEscKeyDown);
