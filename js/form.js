@@ -1,4 +1,5 @@
 import { resetImageEditing } from './image-editing.js';
+import { sendData } from './api.js';
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = document.querySelector('.img-upload__input');
@@ -6,6 +7,41 @@ const uploadOverlay = document.querySelector('.img-upload__overlay');
 const cancelButton = document.querySelector('.img-upload__cancel');
 const hashtagsInput = document.querySelector('.text__hashtags');
 const descriptionInput = document.querySelector('.text__description');
+const submitButton = document.querySelector('.img-upload__submit');
+const previewImage = document.querySelector('.img-upload__preview img');
+const effectPreviews = document.querySelectorAll('.effects__preview');
+
+const FILE_TYPES = ['jpg', 'jpeg', 'png'];
+let previewUrl;
+
+const showMessage = (templateId) => {
+  const template = document.querySelector(templateId).content;
+  const message = template.cloneNode(true);
+  const messageElement = message.querySelector('section');
+  const closeButton = message.querySelector('button');
+
+  const closeMessage = () => {
+    messageElement.remove();
+    document.removeEventListener('keydown', onMessageEscKeyDown);
+  };
+
+  function onMessageEscKeyDown(evt) {
+    if (evt.key === 'Escape') {
+      evt.preventDefault();
+      evt.stopPropagation();
+      closeMessage();
+    }
+  }
+
+  closeButton.addEventListener('click', closeMessage);
+  messageElement.addEventListener('click', (evt) => {
+    if (evt.target === messageElement) {
+      closeMessage();
+    }
+  });
+  document.addEventListener('keydown', onMessageEscKeyDown);
+  document.body.append(message);
+};
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -38,11 +74,33 @@ const closeForm = () => {
   resetImageEditing();
   pristine.reset();
   uploadInput.value = '';
+  previewImage.src = 'img/upload-default-image.jpg';
+  effectPreviews.forEach((preview) => preview.style.removeProperty('background-image'));
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = undefined;
+  }
   document.removeEventListener('keydown', onEscKeyDown);
 };
 
 const openForm = () => {
   resetImageEditing();
+  const [file] = uploadInput.files;
+  if (file) {
+    const fileName = file.name.toLowerCase();
+    const matches = FILE_TYPES.some((type) => fileName.endsWith(`.${type}`));
+    if (!matches) {
+      return;
+    }
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    previewUrl = URL.createObjectURL(file);
+    previewImage.src = previewUrl;
+    effectPreviews.forEach((preview) => {
+      preview.style.backgroundImage = `url("${previewUrl}")`;
+    });
+  }
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   document.addEventListener('keydown', onEscKeyDown);
@@ -50,6 +108,9 @@ const openForm = () => {
 
 function onEscKeyDown(evt) {
   if (evt.key === 'Escape') {
+    if (document.querySelector('.success, .error')) {
+      return;
+    }
     evt.preventDefault();
     closeForm();
   }
@@ -72,9 +133,26 @@ uploadInput.addEventListener('change', () => {
 });
 
 uploadForm.addEventListener('submit', (evt) => {
+  evt.preventDefault();
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
   }
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Публикуем...';
+
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeForm();
+      showMessage('#success');
+    })
+    .catch(() => {
+      showMessage('#error');
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Опубликовать';
+    });
 });
 
 export { openForm, closeForm };
