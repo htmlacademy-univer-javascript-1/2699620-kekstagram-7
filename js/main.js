@@ -1,5 +1,6 @@
-import { renderThumbnails } from './render.js';
+import { renderThumbnails, clearThumbnails } from './render.js';
 import { getData } from './api.js';
+import { initFilters, showFilters } from './filters.js';
 import './form.js';
 
 const showLoadingError = () => {
@@ -13,6 +14,11 @@ const showLoadingError = () => {
 getData()
   .then((photos) => {
     renderThumbnails(photos);
+    initFilters(photos, (filteredPhotos) => {
+      clearThumbnails();
+      renderThumbnails(filteredPhotos);
+    });
+    showFilters();
   })
   .catch(() => {
     showLoadingError();
