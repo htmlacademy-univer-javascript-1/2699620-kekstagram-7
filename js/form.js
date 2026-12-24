@@ -1,4 +1,4 @@
-import { resetImageEditing } from './image-editing.js';
+import { initImageEditing, destroyImageEditing, resetImageEditing } from './image-editing.js';
 import { sendData } from './api.js';
 
 const uploadForm = document.querySelector('.img-upload__form');
@@ -11,34 +11,41 @@ const submitButton = document.querySelector('.img-upload__submit');
 const previewImage = document.querySelector('.img-upload__preview img');
 const effectPreviews = document.querySelectorAll('.effects__preview');
 
+const MAX_DESCRIPTION_LENGTH = 140;
+const MAX_HASHTAGS_COUNT = 5;
+const MIN_HASHTAG_LENGTH = 2;
+const MAX_HASHTAG_LENGTH = 20;
+
 let previewUrl;
+let formEventController;
 
 const showMessage = (templateId) => {
   const template = document.querySelector(templateId).content;
   const message = template.cloneNode(true);
   const messageElement = message.querySelector('section');
   const closeButton = message.querySelector('button');
+  const messageEventController = new AbortController();
 
   const closeMessage = () => {
     messageElement.remove();
-    document.removeEventListener('keydown', onMessageEscKeyDown);
+    messageEventController.abort();
   };
 
-  function onMessageEscKeyDown(evt) {
+  const onMessageEscKeyDown = (evt) => {
     if (evt.key === 'Escape') {
       evt.preventDefault();
       evt.stopPropagation();
       closeMessage();
     }
-  }
+  };
 
-  closeButton.addEventListener('click', closeMessage);
+  closeButton.addEventListener('click', closeMessage, { signal: messageEventController.signal });
   messageElement.addEventListener('click', (evt) => {
     if (evt.target === messageElement) {
       closeMessage();
     }
-  });
-  document.addEventListener('keydown', onMessageEscKeyDown);
+  }, { signal: messageEventController.signal });
+  document.addEventListener('keydown', onMessageEscKeyDown, { signal: messageEventController.signal });
   document.body.append(message);
 };
 
@@ -50,27 +57,32 @@ const pristine = new Pristine(uploadForm, {
 const getHashtags = (value) => value.trim().split(/\s+/).filter(Boolean);
 
 const validateHashtagsFormat = (value) =>
-  getHashtags(value).every((hashtag) => /^#[a-zа-яё0-9]{1,19}$/i.test(hashtag));
+  getHashtags(value).every((hashtag) =>
+    /^#[a-zа-яё0-9]+$/i.test(hashtag) &&
+    hashtag.length >= MIN_HASHTAG_LENGTH &&
+    hashtag.length <= MAX_HASHTAG_LENGTH
+  );
 
-const validateHashtagsCount = (value) => getHashtags(value).length <= 5;
+const validateHashtagsCount = (value) => getHashtags(value).length <= MAX_HASHTAGS_COUNT;
 
 const validateHashtagsUniqueness = (value) => {
   const hashtags = getHashtags(value).map((hashtag) => hashtag.toLowerCase());
   return new Set(hashtags).size === hashtags.length;
 };
 
-const validateDescription = (value) => value.length <= 140;
+const validateDescription = (value) => value.length <= MAX_DESCRIPTION_LENGTH;
 
-pristine.addValidator(hashtagsInput, validateHashtagsFormat, 'Хэштег должен начинаться с # и содержать от 2 до 20 символов: только буквы и цифры.');
+pristine.addValidator(hashtagsInput, validateHashtagsFormat, `Хэштег должен начинаться с # и содержать от ${MIN_HASHTAG_LENGTH} до ${MAX_HASHTAG_LENGTH} символов: только буквы и цифры.`);
 pristine.addValidator(hashtagsInput, validateHashtagsCount, 'Нельзя указать больше пяти хэштегов.');
 pristine.addValidator(hashtagsInput, validateHashtagsUniqueness, 'Один и тот же хэштег нельзя использовать дважды.');
-pristine.addValidator(descriptionInput, validateDescription, 'Комментарий не должен превышать 140 символов.');
+pristine.addValidator(descriptionInput, validateDescription, `Комментарий не должен превышать ${MAX_DESCRIPTION_LENGTH} символов.`);
 
 const closeForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
   uploadForm.reset();
   resetImageEditing();
+  destroyImageEditing();
   pristine.reset();
   uploadInput.value = '';
   previewImage.src = 'img/upload-default-image.jpg';
@@ -79,29 +91,13 @@ const closeForm = () => {
     URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
   }
-  document.removeEventListener('keydown', onEscKeyDown);
+  if (formEventController) {
+    formEventController.abort();
+    formEventController = undefined;
+  }
 };
 
-const openForm = () => {
-  resetImageEditing();
-  const [file] = uploadInput.files;
-  if (!file || !file.type.startsWith('image/')) {
-    return;
-  }
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-  }
-  previewUrl = URL.createObjectURL(file);
-  previewImage.src = previewUrl;
-  effectPreviews.forEach((preview) => {
-    preview.style.backgroundImage = `url("${previewUrl}")`;
-  });
-  uploadOverlay.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  document.addEventListener('keydown', onEscKeyDown);
-};
-
-function onEscKeyDown(evt) {
+const onEscKeyDown = (evt) => {
   if (evt.key === 'Escape') {
     if (document.querySelector('.success, .error')) {
       return;
@@ -109,7 +105,7 @@ function onEscKeyDown(evt) {
     evt.preventDefault();
     closeForm();
   }
-}
+};
 
 const stopEscapePropagation = (evt) => {
   if (evt.key === 'Escape') {
@@ -117,17 +113,9 @@ const stopEscapePropagation = (evt) => {
   }
 };
 
-hashtagsInput.addEventListener('keydown', stopEscapePropagation);
-descriptionInput.addEventListener('keydown', stopEscapePropagation);
-cancelButton.addEventListener('click', closeForm);
+const onCancelButtonClick = () => closeForm();
 
-uploadInput.addEventListener('change', () => {
-  if (uploadInput.files.length > 0) {
-    openForm();
-  }
-});
-
-uploadForm.addEventListener('submit', (evt) => {
+const onFormSubmit = (evt) => {
   evt.preventDefault();
   if (!pristine.validate()) {
     return;
@@ -148,6 +136,38 @@ uploadForm.addEventListener('submit', (evt) => {
       submitButton.disabled = false;
       submitButton.textContent = 'Опубликовать';
     });
+};
+
+const openForm = () => {
+  const [file] = uploadInput.files;
+  if (!file || !file.type.startsWith('image/')) {
+    return;
+  }
+  initImageEditing();
+  resetImageEditing();
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+  }
+  previewUrl = URL.createObjectURL(file);
+  previewImage.src = previewUrl;
+  effectPreviews.forEach((preview) => {
+    preview.style.backgroundImage = `url("${previewUrl}")`;
+  });
+  uploadOverlay.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  formEventController = new AbortController();
+  const eventOptions = { signal: formEventController.signal };
+  cancelButton.addEventListener('click', onCancelButtonClick, eventOptions);
+  hashtagsInput.addEventListener('keydown', stopEscapePropagation, eventOptions);
+  descriptionInput.addEventListener('keydown', stopEscapePropagation, eventOptions);
+  uploadForm.addEventListener('submit', onFormSubmit, eventOptions);
+  document.addEventListener('keydown', onEscKeyDown, eventOptions);
+};
+
+uploadInput.addEventListener('change', () => {
+  if (uploadInput.files.length > 0) {
+    openForm();
+  }
 });
 
 export { openForm, closeForm };
