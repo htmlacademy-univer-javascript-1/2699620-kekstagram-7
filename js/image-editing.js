@@ -46,13 +46,7 @@ const effects = {
 };
 
 let selectedEffect = 'none';
-
-noUiSlider.create(effectSliderElement, {
-  range: { min: 0, max: 100 },
-  start: 100,
-  step: 1,
-  connect: 'lower',
-});
+let isImageEditingInitialized = false;
 
 const setScale = (scale) => {
   const boundedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
@@ -60,22 +54,22 @@ const setScale = (scale) => {
   previewImage.style.transform = `scale(${boundedScale / 100})`;
 };
 
-scaleSmallerButton.addEventListener('click', () => {
+const onScaleSmallerButtonClick = () => {
   setScale(parseInt(scaleValue.value, 10) - SCALE_STEP);
-});
+};
 
-scaleBiggerButton.addEventListener('click', () => {
+const onScaleBiggerButtonClick = () => {
   setScale(parseInt(scaleValue.value, 10) + SCALE_STEP);
-});
+};
 
-effectSliderElement.noUiSlider.on('update', (values, handle) => {
+const onEffectSliderUpdate = (values, handle) => {
   const value = Number(values[handle]);
   effectLevelValue.value = String(value);
 
   if (selectedEffect !== 'none') {
     previewImage.style.filter = effects[selectedEffect].filter(value);
   }
-});
+};
 
 const setEffect = (effect) => {
   selectedEffect = effect;
@@ -96,9 +90,42 @@ const setEffect = (effect) => {
   effectSliderElement.noUiSlider.set(configuration.start);
 };
 
-effectRadios.forEach((radio) => {
-  radio.addEventListener('change', () => setEffect(radio.value));
-});
+const onEffectRadioChange = (evt) => setEffect(evt.currentTarget.value);
+
+const initImageEditing = () => {
+  if (isImageEditingInitialized) {
+    return;
+  }
+
+  noUiSlider.create(effectSliderElement, {
+    range: { min: 0, max: 100 },
+    start: 100,
+    step: 1,
+    connect: 'lower',
+  });
+
+  effectSliderElement.noUiSlider.on('update', onEffectSliderUpdate);
+  scaleSmallerButton.addEventListener('click', onScaleSmallerButtonClick);
+  scaleBiggerButton.addEventListener('click', onScaleBiggerButtonClick);
+  effectRadios.forEach((radio) => {
+    radio.addEventListener('change', onEffectRadioChange);
+  });
+  isImageEditingInitialized = true;
+};
+
+const destroyImageEditing = () => {
+  if (!isImageEditingInitialized) {
+    return;
+  }
+
+  scaleSmallerButton.removeEventListener('click', onScaleSmallerButtonClick);
+  scaleBiggerButton.removeEventListener('click', onScaleBiggerButtonClick);
+  effectRadios.forEach((radio) => {
+    radio.removeEventListener('change', onEffectRadioChange);
+  });
+  effectSliderElement.noUiSlider.destroy();
+  isImageEditingInitialized = false;
+};
 
 const resetImageEditing = () => {
   setScale(DEFAULT_SCALE);
@@ -108,6 +135,4 @@ const resetImageEditing = () => {
   setEffect('none');
 };
 
-resetImageEditing();
-
-export { resetImageEditing };
+export { initImageEditing, destroyImageEditing, resetImageEditing };

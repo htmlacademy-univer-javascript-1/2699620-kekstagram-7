@@ -9,9 +9,11 @@ const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
 const COMMENTS_STEP = 5;
+const AVATAR_SIZE = 35;
 
 let currentComments = [];
 let shownCommentsCount = 0;
+let bigPictureEventController;
 
 const updateCommentsCounter = () => {
   socialCommentCount.firstChild.textContent = `${shownCommentsCount} из `;
@@ -26,8 +28,8 @@ const createCommentElement = (comment) => {
   avatar.classList.add('social__picture');
   avatar.src = comment.avatar;
   avatar.alt = comment.name;
-  avatar.width = 35;
-  avatar.height = 35;
+  avatar.width = AVATAR_SIZE;
+  avatar.height = AVATAR_SIZE;
 
   const text = document.createElement('p');
   text.classList.add('social__text');
@@ -54,20 +56,25 @@ const renderNextComments = () => {
   }
 };
 
-function closeBigPicture() {
+const closeBigPicture = () => {
   bigPicture.classList.add('hidden');
   document.body.classList.remove('modal-open');
-  document.removeEventListener('keydown', onEscKeyDown);
-}
+  if (bigPictureEventController) {
+    bigPictureEventController.abort();
+    bigPictureEventController = undefined;
+  }
+};
 
-closeButton.addEventListener('click', closeBigPicture);
+const onCloseButtonClick = () => closeBigPicture();
 
-function onEscKeyDown(evt) {
+const onCommentsLoaderClick = () => renderNextComments();
+
+const onEscKeyDown = (evt) => {
   if (evt.key === 'Escape') {
     evt.preventDefault();
     closeBigPicture();
   }
-}
+};
 
 const showBigPicture = (photo) => {
   bigPictureImg.src = photo.url;
@@ -76,17 +83,18 @@ const showBigPicture = (photo) => {
   socialCaption.textContent = photo.description;
   currentComments = photo.comments;
   shownCommentsCount = 0;
-  socialComments.innerHTML = '';
+  socialComments.replaceChildren();
   renderNextComments();
   socialCommentCount.classList.remove('hidden');
-  if (currentComments.length > COMMENTS_STEP) {
-    commentsLoader.classList.remove('hidden');
-  }
+  commentsLoader.classList.toggle('hidden', currentComments.length <= COMMENTS_STEP);
 
   bigPicture.classList.remove('hidden');
   document.body.classList.add('modal-open');
-  document.addEventListener('keydown', onEscKeyDown);
+  bigPictureEventController = new AbortController();
+  const eventOptions = { signal: bigPictureEventController.signal };
+  closeButton.addEventListener('click', onCloseButtonClick, eventOptions);
+  commentsLoader.addEventListener('click', onCommentsLoaderClick, eventOptions);
+  document.addEventListener('keydown', onEscKeyDown, eventOptions);
 };
 
-commentsLoader.addEventListener('click', renderNextComments);
 export { showBigPicture };
