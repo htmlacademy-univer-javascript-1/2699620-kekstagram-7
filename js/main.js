@@ -8,7 +8,7 @@ const showLoadingError = () => {
   errorElement.classList.add('data-error');
   errorElement.textContent = 'Не удалось загрузить фотографии. Попробуйте обновить страницу';
   errorElement.style.cssText = 'position:fixed;z-index:100;top:20px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#ff4e4e;color:#fff;text-align:center;';
-  document.body.append(errorElement);
+  document.body.appendChild(errorElement);
 };
 
 getData()

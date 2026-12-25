@@ -1,3 +1,8 @@
+import { closeOnEscape } from './keyboard.js';
+
+const COMMENTS_STEP = 5;
+const AVATAR_SIZE = 35;
+
 const bigPicture = document.querySelector('.big-picture');
 const bigPictureImg = bigPicture.querySelector('.big-picture__img img');
 const likesCount = bigPicture.querySelector('.likes-count');
@@ -7,9 +12,6 @@ const socialCaption = bigPicture.querySelector('.social__caption');
 const socialCommentCount = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
-
-const COMMENTS_STEP = 5;
-const AVATAR_SIZE = 35;
 
 let currentComments = [];
 let shownCommentsCount = 0;
@@ -69,12 +71,7 @@ const onCloseButtonClick = () => closeBigPicture();
 
 const onCommentsLoaderClick = () => renderNextComments();
 
-const onEscKeyDown = (evt) => {
-  if (evt.key === 'Escape') {
-    evt.preventDefault();
-    closeBigPicture();
-  }
-};
+const onEscKeyDown = (evt) => closeOnEscape(evt, closeBigPicture);
 
 const showBigPicture = (photo) => {
   bigPictureImg.src = photo.url;

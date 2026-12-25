@@ -1,12 +1,3 @@
-const scaleSmallerButton = document.querySelector('.scale__control--smaller');
-const scaleBiggerButton = document.querySelector('.scale__control--bigger');
-const scaleValue = document.querySelector('.scale__control--value');
-const previewImage = document.querySelector('.img-upload__preview img');
-const effectSliderContainer = document.querySelector('.img-upload__effect-level');
-const effectSliderElement = document.querySelector('.effect-level__slider');
-const effectLevelValue = document.querySelector('.effect-level__value');
-const effectRadios = document.querySelectorAll('.effects__radio');
-
 const DEFAULT_SCALE = 100;
 const SCALE_STEP = 25;
 const MIN_SCALE = 25;
@@ -45,29 +36,38 @@ const effects = {
   },
 };
 
+const scaleSmallerButtonElement = document.querySelector('.scale__control--smaller');
+const scaleBiggerButtonElement = document.querySelector('.scale__control--bigger');
+const scaleValueElement = document.querySelector('.scale__control--value');
+const previewImageElement = document.querySelector('.img-upload__preview img');
+const effectSliderContainerElement = document.querySelector('.img-upload__effect-level');
+const effectSliderElement = document.querySelector('.effect-level__slider');
+const effectLevelValueElement = document.querySelector('.effect-level__value');
+const effectRadioElements = document.querySelectorAll('.effects__radio');
+
 let selectedEffect = 'none';
 let isImageEditingInitialized = false;
 
 const setScale = (scale) => {
   const boundedScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-  scaleValue.value = `${boundedScale}%`;
-  previewImage.style.transform = `scale(${boundedScale / 100})`;
+  scaleValueElement.value = `${boundedScale}%`;
+  previewImageElement.style.transform = `scale(${boundedScale / 100})`;
 };
 
 const onScaleSmallerButtonClick = () => {
-  setScale(parseInt(scaleValue.value, 10) - SCALE_STEP);
+  setScale(parseInt(scaleValueElement.value, 10) - SCALE_STEP);
 };
 
 const onScaleBiggerButtonClick = () => {
-  setScale(parseInt(scaleValue.value, 10) + SCALE_STEP);
+  setScale(parseInt(scaleValueElement.value, 10) + SCALE_STEP);
 };
 
 const onEffectSliderUpdate = (values, handle) => {
   const value = Number(values[handle]);
-  effectLevelValue.value = String(value);
+  effectLevelValueElement.value = String(value);
 
   if (selectedEffect !== 'none') {
-    previewImage.style.filter = effects[selectedEffect].filter(value);
+    previewImageElement.style.filter = effects[selectedEffect].filter(value);
   }
 };
 
@@ -75,14 +75,14 @@ const setEffect = (effect) => {
   selectedEffect = effect;
 
   if (effect === 'none') {
-    effectSliderContainer.classList.add('hidden');
-    effectLevelValue.value = '100';
-    previewImage.style.removeProperty('filter');
+    effectSliderContainerElement.classList.add('hidden');
+    effectLevelValueElement.value = '100';
+    previewImageElement.style.removeProperty('filter');
     return;
   }
 
   const configuration = effects[effect];
-  effectSliderContainer.classList.remove('hidden');
+  effectSliderContainerElement.classList.remove('hidden');
   effectSliderElement.noUiSlider.updateOptions({
     range: configuration.range,
     step: configuration.step,
@@ -105,9 +105,9 @@ const initImageEditing = () => {
   });
 
   effectSliderElement.noUiSlider.on('update', onEffectSliderUpdate);
-  scaleSmallerButton.addEventListener('click', onScaleSmallerButtonClick);
-  scaleBiggerButton.addEventListener('click', onScaleBiggerButtonClick);
-  effectRadios.forEach((radio) => {
+  scaleSmallerButtonElement.addEventListener('click', onScaleSmallerButtonClick);
+  scaleBiggerButtonElement.addEventListener('click', onScaleBiggerButtonClick);
+  effectRadioElements.forEach((radio) => {
     radio.addEventListener('change', onEffectRadioChange);
   });
   isImageEditingInitialized = true;
@@ -118,9 +118,9 @@ const destroyImageEditing = () => {
     return;
   }
 
-  scaleSmallerButton.removeEventListener('click', onScaleSmallerButtonClick);
-  scaleBiggerButton.removeEventListener('click', onScaleBiggerButtonClick);
-  effectRadios.forEach((radio) => {
+  scaleSmallerButtonElement.removeEventListener('click', onScaleSmallerButtonClick);
+  scaleBiggerButtonElement.removeEventListener('click', onScaleBiggerButtonClick);
+  effectRadioElements.forEach((radio) => {
     radio.removeEventListener('change', onEffectRadioChange);
   });
   effectSliderElement.noUiSlider.destroy();
@@ -129,7 +129,7 @@ const destroyImageEditing = () => {
 
 const resetImageEditing = () => {
   setScale(DEFAULT_SCALE);
-  effectRadios.forEach((radio) => {
+  effectRadioElements.forEach((radio) => {
     radio.checked = radio.value === 'none';
   });
   setEffect('none');

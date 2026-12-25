@@ -1,13 +1,10 @@
-const getRandomInteger = (a, b) => {
-  const lower = Math.ceil(Math.min(Math.abs(a), Math.abs(b)));
-  const upper = Math.floor(Math.max(Math.abs(a), Math.abs(b)));
+const getRandomInteger = (minimum, maximum) => {
+  const lower = Math.ceil(Math.min(Math.abs(minimum), Math.abs(maximum)));
+  const upper = Math.floor(Math.max(Math.abs(minimum), Math.abs(maximum)));
   const result = Math.random() * (upper - lower + 1) + lower;
 
   return Math.floor(result);
 };
-
-const getRandomArrayElement = (elements) =>
-  elements[getRandomInteger(0, elements.length - 1)];
 
 const debounce = (callback, timeoutDelay = 500) => {
   let timeoutId;
@@ -29,4 +26,4 @@ const shuffleArray = (elements) => {
   return shuffledElements;
 };
 
-export { getRandomInteger, getRandomArrayElement, debounce, shuffleArray };
+export { debounce, shuffleArray };
